@@ -1,0 +1,48 @@
+﻿{
+  "datasets": [
+    "Grocery_and_Gourmet_Food",
+    "MovieLens_1M"
+  ],
+  "common": {
+    "gpu": "0",
+    "epoch": 30,
+    "random_seed": 1,
+    "batch_size": 256,
+    "eval_batch_size": 128,
+    "emb_size": 64,
+    "history_max": 50,
+    "dropout": 0.5,
+    "lr": 0.001,
+    "l2": 0,
+    "optimizer": "Adam",
+    "early_stop": 10,
+    "num_neg": 1,
+    "num_workers": 0,
+    "topk": "5,20",
+    "metric": "HR,NDCG",
+    "main_metric": "NDCG@20",
+    "test_all": 0,
+    "save_final_results": 0
+  },
+  "models": {
+    "GRU4Rec": {
+      "hidden_size": 64
+    },
+    "SASRec": {
+      "num_layers": 1,
+      "num_heads": 2
+    },
+    "ELCRecFull": {
+      "num_layers": 1,
+      "num_heads": 2,
+      "n_clusters": 256,
+      "cluster_alpha": 1.0,
+      "icl_weight": 0.1,
+      "icl_temperature": 1.0,
+      "intent_pooling": "mean",
+      "crop_ratio": 0.2,
+      "mask_ratio": 0.7,
+      "reorder_ratio": 0.2
+    }
+  }
+}

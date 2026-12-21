@@ -1,0 +1,15 @@
+{
+  "archive_sha256": "acf8aed321fc28981af99b2c27d015d1e406befbe577390c254df1b6c95d088c",
+  "archive_entries": 92,
+  "included_result_files_verified": 80,
+  "training_runs": 23,
+  "epoch_rows": 298,
+  "intent_summary_rows": 38,
+  "representation_rows": 4,
+  "formal_runs": 6,
+  "paired_performance_runs": 8,
+  "paired_intent_rows": 16,
+  "figures": 11,
+  "status": "PASS",
+  "scope": "Included review records only; weights, source snapshot and raw dataset bytes not present in review bundle."
+}

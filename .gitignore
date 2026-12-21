@@ -1,0 +1,48 @@
+.ipynb_checkpoints/
+*.xlsx
+.idea/
+__pycache__/
+.DS_Store
+*.pyc
+figure/
+doc/
+model/
+search.py
+*.pkl
+.vscode/
+# ELCRec reproduction exclusions
+
+# Local environments
+.env
+.env.*
+!.env.example
+.venv/
+venv/
+
+# Model checkpoints
+*.pt
+*.pth
+*.ckpt
+
+# Generated MovieLens dataset
+/data/MovieLens_1M/ml-1m/
+/data/MovieLens_1M/ml-1m.zip
+/data/MovieLens_1M/*.csv
+/data/MovieLens_1M/user2newid.json
+/data/MovieLens_1M/item2newid.json
+/data/MovieLens_1M/*.log
+
+# Generated Grocery dataset
+/data/Grocery_and_Gourmet_Food/*.csv
+
+# Local experiment artifacts
+/checkpoints/
+/archives/
+/wandb/
+
+# Temporary files
+*.tmp
+*.bak
+
+
+/runs/

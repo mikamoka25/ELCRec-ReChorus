@@ -1,0 +1,7 @@
+# Preserve exact bytes of reproducibility artifacts
+data/MovieLens_1M/preprocess_topk.py -text
+configs/dataset_hashes.csv -text
+configs/movielens_preprocessing_manifest.json -text
+results/phase1/tables/*.csv -text
+results/phase1/audit.json -text
+results/phase1/ELCRec_phase1_public_evidence.zip -text

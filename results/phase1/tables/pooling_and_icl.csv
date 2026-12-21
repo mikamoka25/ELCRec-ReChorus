@@ -1,0 +1,5 @@
+﻿setting,run,category,source,parameters,best_epoch,dev_HR@5,dev_NDCG@5,dev_HR@20,dev_NDCG@20,test_HR@5,test_NDCG@5,test_HR@20,test_NDCG@20,epochs_logged
+ICL 0,grocery_icl_weight_20261218_214728/icl_0.0,exploratory,results/grocery_icl_weight_20261218_214728/icl_0.0/train.log,1401280,10,0.4062,0.3047,0.6102,0.3628,0.3603,0.2643,0.5566,0.3204,10
+ICL 0.01,grocery_icl_weight_20261218_214728/icl_0.01,exploratory,results/grocery_icl_weight_20261218_214728/icl_0.01/train.log,1401280,10,0.3714,0.2653,0.6064,0.3328,0.3173,0.2215,0.5442,0.2867,10
+ICL 0.1,grocery_convergence10_20261218_213404/ELCRecFull,exploratory,results/grocery_convergence10_20261218_213404/ELCRecFull/train.log,1401280,10,0.288,0.1977,0.5701,0.2783,0.2428,0.1642,0.5143,0.2415,10
+"Mean, ICL 0.1",grocery_mean_pooling10_20261218_222917,exploratory,results/grocery_mean_pooling10_20261218_222917/train.log,598464,10,0.3947,0.2922,0.6146,0.3551,0.3467,0.2554,0.5597,0.3163,10

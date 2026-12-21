@@ -1,0 +1,9 @@
+﻿dataset,seed,model,run,category,source,parameters,best_epoch,dev_HR@5,dev_NDCG@5,dev_HR@20,dev_NDCG@20,test_HR@5,test_NDCG@5,test_HR@20,test_NDCG@20,epochs_logged
+Grocery,1,Cosine,exploratory_cosine_grocery10_20261219_114031,exploratory,results/exploratory_cosine_grocery10_20261219_114031/train.log,598464,10,0.4029,0.2988,0.6238,0.3622,0.3549,0.2594,0.5684,0.3205,10
+Grocery,1,Info,exploratory_info_grocery10_20261219_151311,exploratory,results/exploratory_info_grocery10_20261219_151311/train.log,598464,10,0.4108,0.3079,0.6278,0.3703,0.3641,0.2697,0.5736,0.3295,10
+Grocery,2,Cosine,grocery_info_seed2_20261219_152619/ELCRecCosine,exploratory,results/grocery_info_seed2_20261219_152619/ELCRecCosine/train.log,598464,10,0.4022,0.301,0.6228,0.3641,0.3521,0.2587,0.5615,0.3185,10
+Grocery,2,Info,grocery_info_seed2_20261219_152619/ELCRecInfo,exploratory,results/grocery_info_seed2_20261219_152619/ELCRecInfo/train.log,598464,10,0.4195,0.3158,0.6291,0.3756,0.3692,0.2759,0.5743,0.3343,10
+Grocery,3,Cosine,grocery_info_seed3_20261219_153928/ELCRecCosine,exploratory,results/grocery_info_seed3_20261219_153928/ELCRecCosine/train.log,598464,10,0.407,0.3034,0.6234,0.3654,0.3618,0.2622,0.5726,0.3221,10
+Grocery,3,Info,grocery_info_seed3_20261219_153928/ELCRecInfo,exploratory,results/grocery_info_seed3_20261219_153928/ELCRecInfo/train.log,598464,10,0.4222,0.3172,0.6303,0.3768,0.3727,0.2751,0.5826,0.3348,10
+MovieLens 1M,1,Cosine,ml1m_info_seed1_20261219_155532/ELCRecCosine,exploratory,results/ml1m_info_seed1_20261219_155532/ELCRecCosine/train.log,240832,9,0.4711,0.3336,0.7947,0.4266,0.4937,0.3609,0.7989,0.4487,10
+MovieLens 1M,1,Info,ml1m_info_seed1_20261219_155532/ELCRecInfo,exploratory,results/ml1m_info_seed1_20261219_155532/ELCRecInfo/train.log,240832,10,0.482,0.3424,0.7974,0.4329,0.4951,0.3609,0.8017,0.4497,10

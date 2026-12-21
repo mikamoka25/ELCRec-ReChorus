@@ -1,0 +1,46 @@
+{
+  "source": "GroupLens MovieLens 1M",
+  "reference": "ReChorus c164ec4 MovieLens-1M.ipynb",
+  "numpy_version": "1.26.4",
+  "pandas_version": "2.2.3",
+  "raw_sha256": "506d64ca44484487c11dc2d9a28de5c54948213e6b96285e298afe28d6ea4e0f",
+  "raw_interactions": 1000209,
+  "core_interactions": 994338,
+  "positive_core_interactions": 574376,
+  "positive_rating_threshold": 4,
+  "min_core": 5,
+  "timezone": "UTC+08:00",
+  "split_day_1": 831,
+  "split_day_2": 935,
+  "negative_items": 99,
+  "dev_seed": 1,
+  "test_seed": 2,
+  "removed_dev_cold_start": 89,
+  "removed_test_cold_start": 90,
+  "splits": {
+    "train": {
+      "interactions": 568761,
+      "users": 6032,
+      "items": 3125,
+      "min_time": 956703932,
+      "max_time": 1028523541,
+      "sha256": "9f25ca014ef5fbec0f84d4af2e7bed50c8f8da0b601af9ffc0b3cfd12deda0e7"
+    },
+    "dev": {
+      "interactions": 2562,
+      "users": 214,
+      "items": 1198,
+      "min_time": 1028571213,
+      "max_time": 1037543464,
+      "sha256": "246af1f7a57f86d703dfe710867db47e05eaaa93c68734e3e57358e2ebf15bea"
+    },
+    "test": {
+      "interactions": 2874,
+      "users": 226,
+      "items": 1260,
+      "min_time": 1037556355,
+      "max_time": 1046454590,
+      "sha256": "d2f96c6788c2a6513050267ac0fe90b2dfb940dd520e94a037d9e3554a52448b"
+    }
+  }
+}

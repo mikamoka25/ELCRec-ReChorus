@@ -87,9 +87,9 @@ def main():
         ax.set_title(m)
         if m == "NDCG@5":
             ax.legend(fontsize=9, loc="lower right")
-        # 从 0.7*min 起，凸显差异
+        # 纵轴从 0 起，避免截断基线夸大差异；顶部留白容纳柱顶标签
         allv = [f[f"test_{m}"].min(), f[f"test_{m}"].max()]
-        ax.set_ylim(max(0, allv[0] * 0.75, allv[0] - 0.08), allv[1] * 1.08)
+        ax.set_ylim(0, allv[1] * 1.12)
     save(fig, "fig_exp_01_metrics_comparison")
 
     # ---- 图 2：验证集收敛曲线（dev NDCG@20 vs epoch） ----
@@ -112,16 +112,27 @@ def main():
     # ---- 图 3：参数量 vs 性能（散点） ----
     fig, ax = plt.subplots(figsize=(8, 5.4))
     fig.suptitle("Parameter count vs test NDCG@20", fontsize=15, fontweight="bold")
+    # 两个数据集各成簇，逐点指定标签偏移避免重叠
+    offsets = {
+        ("Grocery", "GRU4Rec"): (14, 12),
+        ("Grocery", "SASRec"): (14, -16),
+        ("Grocery", "ELCRec"): (16, 2),
+        ("MovieLens 1M", "GRU4Rec"): (14, 12),
+        ("MovieLens 1M", "SASRec"): (14, -16),
+        ("MovieLens 1M", "ELCRec"): (16, 2),
+    }
     for mdl in MODELS:
         sub = f[f.model == mdl]
         for _, r in sub.iterrows():
             ax.scatter(r["parameters"], r["test_NDCG@20"], color=C_MODEL[mdl],
                        marker="o", s=110, edgecolor="white", linewidth=1)
+            ox, oy = offsets.get((r.dataset, mdl), (10, -2))
             ax.annotate(f"{r.dataset}\n{mdl}", (r["parameters"], r["test_NDCG@20"]),
-                        textcoords="offset points", xytext=(8, -2), fontsize=8, color="#243444")
+                        textcoords="offset points", xytext=(ox, oy), fontsize=8, color="#243444")
     ax.set_xlabel("Number of trainable parameters")
     ax.set_ylabel("test NDCG@20")
     ax.grid(axis="both", alpha=0.15)
+    ax.margins(x=0.18, y=0.18)
     save(fig, "fig_exp_03_params_performance")
 
     # ---- 图 4：训练效率（每轮耗时 / 总耗时） ----

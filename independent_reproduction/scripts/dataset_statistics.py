@@ -8,7 +8,7 @@
   figures/fig_ds_01_split_sizes.{png,pdf}
   figures/fig_ds_02_user_seq_len.{png,pdf}
   figures/fig_ds_03_item_popularity.{png,pdf}
-  figures/fig_ds_04_long_tail_lorenz.{png,pdf}
+  figures/fig_ds_04_cumulative_concentration.{png,pdf}
   figures/fig_ds_05_concentration_and_density.{png,pdf}
 
 运行：从仓库根目录  python independent_reproduction/scripts/dataset_statistics.py
@@ -77,13 +77,13 @@ def gini(x: np.ndarray) -> float:
 
 
 def long_tail_stats(counts: pd.Series):
-    """物品交互次数的长尾统计。counts 为每物品交互次数。"""
+    """物品交互次数的长尾统计。counts 为**训练集**每物品交互次数。"""
     counts = counts.sort_values(ascending=False)
-    n_items = len(counts)
+    n_items_train = len(counts)
     total = int(counts.sum())
     out = {
-        "n_items": n_items,
-        "total_interactions": total,
+        "n_items_train": n_items_train,       # 训练集出现的物品数
+        "train_interactions": total,          # 训练集交互总数
         "item_mean": float(counts.mean()),
         "item_median": float(counts.median()),
         "item_max": int(counts.max()),
@@ -93,9 +93,9 @@ def long_tail_stats(counts: pd.Series):
         "items_ge20": int((counts >= 20).sum()),
         "gini": gini(counts.values),
     }
-    # top-k% 物品贡献的交互占比
+    # top-k% 物品（按训练集交互次数降序）贡献的交互占比
     for pct in [1, 5, 10, 20]:
-        k = max(1, int(np.ceil(n_items * pct / 100)))
+        k = max(1, int(np.ceil(n_items_train * pct / 100)))
         out[f"top{pct}pct_items_share"] = float(counts.iloc[:k].sum() / total)
     return out, counts
 
@@ -106,23 +106,30 @@ def analyze(ds: str):
     test = load(ds, "test")
     all_df = pd.concat([train, dev, test], ignore_index=True)
 
+    # 全量（train+dev+test）用户与物品数
     n_users = int(all_df["user_id"].nunique())
     n_items = int(all_df["item_id"].nunique())
+    # 训练集单独口径
+    n_users_train = int(train["user_id"].nunique())
+    n_items_train = int(train["item_id"].nunique())
     n_train, n_dev, n_test = len(train), len(dev), len(test)
     n_total = n_train + n_dev + n_test
+
+    # 密度口径：训练集交互数 / (全量用户数 × 全量物品数)
+    density_train = n_train / (n_users * n_items)
+    density_total = n_total / (n_users * n_items)
 
     # 用户历史（训练集）序列长度
     seq_len = train.groupby("user_id").size()
     # 物品交互次数（训练集）
     item_cnt = train.groupby("item_id").size()
 
-    density_train = n_train / (n_users * n_items)
-    density_total = n_total / (n_users * n_items)
-
     summary = {
         "dataset": ds,
         "n_users": n_users,
+        "n_users_train": n_users_train,
         "n_items": n_items,
+        "n_items_train": n_items_train,
         "n_train": n_train,
         "n_dev": n_dev,
         "n_test": n_test,
@@ -242,26 +249,28 @@ for ax, ds in zip(axs, DATASETS):
             bbox=dict(facecolor="white", alpha=0.8, edgecolor="#e2e8f0"))
 save(fig, "fig_ds_03_item_popularity")
 
-# ============ 图 4：长尾洛伦兹曲线（交互占比 vs 物品排序） ============
+# ============ 图 4：累计集中度曲线（交互占比 vs 物品占比，Lorenz） ============
 fig, axs = plt.subplots(1, 2, figsize=(12, 4.8))
-fig.suptitle("Long-tail concentration: cumulative interaction share vs item rank", fontsize=15, fontweight="bold")
+fig.suptitle("Cumulative concentration curve: interaction share vs item share", fontsize=15, fontweight="bold")
 for ax, ds in zip(axs, DATASETS):
     c = item_counts[ds].sort_values(ascending=False)
     cum = np.cumsum(c.values) / c.sum()
-    x = np.linspace(0, 100, len(c))
+    x = np.linspace(0, 1, len(c))  # 物品累计占比（0~1），配合 PercentFormatter 显示 0%~100%
     ax.plot(x, cum, color=C_DATASET[ds], lw=2)
-    ax.plot([0, 100], [0, 100], ls="--", color="#cbd5e1", lw=1)
+    ax.plot([0, 1], [0, 1], ls="--", color="#cbd5e1", lw=1)
     ax.set_title(ds)
-    ax.set_xlabel("Cumulative share of items (%)")
+    ax.set_xlabel("Cumulative share of items")
     ax.set_ylabel("Cumulative share of interactions")
-    ax.xaxis.set_major_formatter(PercentFormatter(decimals=0))
-    ax.yaxis.set_major_formatter(PercentFormatter(decimals=0))
+    ax.xaxis.set_major_formatter(PercentFormatter(xmax=1, decimals=0))
+    ax.yaxis.set_major_formatter(PercentFormatter(xmax=1, decimals=0))
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
     for pct in [1, 5, 10, 20]:
         k = int(np.ceil(len(c) * pct / 100))
-        ax.annotate(f"top {pct}% items → {cum[k-1]:.0%}", xy=(pct, cum[k-1]),
-                    xytext=(pct + 4, cum[k-1] - 0.06), fontsize=8, color="#243444",
+        ax.annotate(f"top {pct}% items → {cum[k-1]:.0%}", xy=(pct / 100, cum[k-1]),
+                    xytext=(pct / 100 + 0.03, cum[k-1] - 0.09), fontsize=8, color="#243444",
                     arrowprops=dict(arrowstyle="->", color="#94a3b8", lw=0.6))
-save(fig, "fig_ds_04_long_tail_lorenz")
+save(fig, "fig_ds_04_cumulative_concentration")
 
 # ============ 图 5：top-k 集中度与稀疏度对比 ============
 fig, axs = plt.subplots(1, 2, figsize=(12, 4.6))
@@ -283,13 +292,14 @@ ax = axs[1]
 dens = [summary[summary.dataset == ds].iloc[0].density_train * 100 for ds in DATASETS]
 bars = ax.bar(list(DATASETS), dens, color=[C_DATASET[d] for d in DATASETS], alpha=0.9, width=0.5)
 ax.bar_label(bars, labels=[f"{d:.3f}%" for d in dens], fontsize=10, padding=3)
-ax.set_ylabel("Density (train interactions / users × items)")
+ax.set_ylabel("Density (%) = train / (full users × full items)")
 ax.set_title("Data density")
 save(fig, "fig_ds_05_concentration_and_density")
 
 # ============ 控制台汇总 ============
 print("=" * 100)
-print(summary[["dataset", "n_users", "n_items", "n_total", "density_train", "sparsity_train",
+print(summary[["dataset", "n_users", "n_users_train", "n_items", "n_items_train", "n_total",
+               "density_train", "sparsity_train",
                "user_seq_mean", "user_seq_median", "user_seq_max", "item_mean", "item_median",
                "items_with_1_interaction", "gini"]].to_string(index=False))
 print("=" * 100)

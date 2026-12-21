@@ -35,11 +35,12 @@ def audit(ds: str):
     train = pd.read_csv(root / "train.csv", sep="\t", dtype={"user_id": int, "item_id": int, "time": np.int64})
     dev = pd.read_csv(root / "dev.csv", sep="\t", dtype={"user_id": int, "item_id": int, "time": np.int64})
     test = pd.read_csv(root / "test.csv", sep="\t", dtype={"user_id": int, "item_id": int, "time": np.int64})
+    train["split"] = "train"; dev["split"] = "dev"; test["split"] = "test"
 
     all_df = pd.concat([
-        train[["user_id", "item_id", "time"]],
-        dev[["user_id", "item_id", "time"]],
-        test[["user_id", "item_id", "time"]],
+        train[["user_id", "item_id", "time", "split"]],
+        dev[["user_id", "item_id", "time", "split"]],
+        test[["user_id", "item_id", "time", "split"]],
     ], ignore_index=True)
     n_users = int(all_df["user_id"].max()) + 1
     n_items = int(all_df["item_id"].max()) + 1
@@ -47,8 +48,8 @@ def audit(ds: str):
     # 用户已交互物品集合（train+dev+test）
     clicked = all_df.groupby("user_id")["item_id"].agg(set).to_dict()
 
-    # ---- 第 4 项：时间切分是否时序不重叠 ----
-    print("\n[时间切分核查]")
+    # ---- 第 4 项：时间切分（全局时序） ----
+    print("\n[时间切分核查（全局）]")
     tr = (int(train["time"].min()), int(train["time"].max()))
     de = (int(dev["time"].min()), int(dev["time"].max()))
     te = (int(test["time"].min()), int(test["time"].max()))
@@ -58,10 +59,24 @@ def audit(ds: str):
     print(f"  train.max < dev.min : {tr[1] < de[0]}")
     print(f"  dev.max   < test.min: {de[1] < te[0]}")
     chronological = tr[1] < de[0] and de[1] < te[0]
-    print(f"  => 时序不重叠（无未来信息泄漏）：{'是' if chronological else '否（存在时间重叠/随机切分）'}")
+    print(f"  => 全局时序不重叠：{'是' if chronological else '否'}")
 
-    # ---- 历史构造核查：position = 严格早于当前的交互数 ----
-    print("\n[历史行为构造核查（复刻 SeqReader._append_his_info）]")
+    # ---- 第 4 项：按用户切分顺序 ----
+    print("\n[按用户切分顺序核查]")
+    train_max = train.groupby("user_id")["time"].max()
+    dev_min = dev.groupby("user_id")["time"].min()
+    dev_max = dev.groupby("user_id")["time"].max()
+    test_min = test.groupby("user_id")["time"].min()
+    common = set(train_max.index) & set(dev_min.index) & set(test_min.index)
+    per_user_viol = sum(
+        1 for u in common
+        if train_max[u] >= dev_min[u] or dev_max[u] >= test_min[u]
+    )
+    print(f"  同时出现在 train+dev+test 的用户数 = {len(common)}")
+    print(f"  违反 train<dev<test 时序的用户数 = {per_user_viol}（全局时序切分应为 0；留一法看时间并列）")
+
+    # ---- 第 4 项：历史构造与数据泄漏核查（复刻 SeqReader._append_his_info） ----
+    print("\n[历史构造与数据泄漏核查]")
     sort_df = all_df.sort_values(by=["time", "user_id"], kind="mergesort").reset_index(drop=True)
     his = {}
     pos = []
@@ -71,21 +86,45 @@ def audit(ds: str):
         pos.append(len(his[uid]))          # 当前交互在历史中的位置 = 之前的交互数
         his[uid].append((iid, t))
     sort_df["position"] = pos
-    # 校验不变量：对每一行，其历史 = 该用户在此之前（时间更早）的交互；不含自身与未来
-    # 用 position==0 的行（首交互）验证其历史为空；用同一用户相邻时间验证顺序
-    first_pos_rows = sort_df[sort_df["position"] == 0]
-    print(f"  position==0 的行数（首交互，历史为空）：{len(first_pos_rows)}")
-    # 对每个用户，历史长度应随 position 严格递增，且 position 恰好等于该行之前的行数
-    bad_self = 0
+
+    future_time = 0        # 历史含「时间晚于当前」的评测样本数
+    same_ts = 0            # 历史含「与当前同时间戳」的评测样本数
+    bad_self = 0           # 历史含「当前目标物品自身」的评测样本数
+    dev_hist_has_test = 0  # dev 样本历史含 test 项
+    test_hist_has_dev = 0  # test 样本历史含 dev 项
+    n_eval = 0
     for uid, grp in sort_df.groupby("user_id"):
-        grp = grp.sort_values("time", kind="mergesort")
-        # 历史（position 之前的项）中不应包含当前 item_id
+        times = grp["time"].tolist()
         items = grp["item_id"].tolist()
-        positions = grp["position"].tolist()
-        for p, it in zip(positions, items):
-            if it in items[:p]:
+        splits = grp["split"].tolist()
+        for p in range(len(grp)):
+            if splits[p] not in ("dev", "test"):
+                continue
+            n_eval += 1
+            hist_times = times[:p]
+            hist_items = items[:p]
+            hist_splits = splits[:p]
+            cur_t = times[p]
+            # 历史是否含未来时间（时间晚于当前）—— 直接验证无未来信息
+            if any(ht > cur_t for ht in hist_times):
+                future_time += 1
+            # 历史是否含与当前同时间戳（并列，顺序由稳定排序决定）
+            if any(ht == cur_t for ht in hist_times):
+                same_ts += 1
+            # 历史是否含当前目标物品自身
+            if items[p] in hist_items:
                 bad_self += 1
-    print(f"  历史包含「当前目标物品自身」的行数：{bad_self}（应为 0）")
+            # 历史所属切分：dev 样本历史是否含 test 项（会导致选模受 test 影响）
+            if splits[p] == "dev" and "test" in hist_splits:
+                dev_hist_has_test += 1
+            if splits[p] == "test" and "dev" in hist_splits:
+                test_hist_has_dev += 1
+    print(f"  dev/test 评测样本数 = {n_eval}")
+    print(f"  历史含「时间晚于当前」的样本数 = {future_time}（应为 0，直接验证无未来信息泄漏）")
+    print(f"  历史含「与当前同时间戳」的样本数 = {same_ts}（并列项，非泄漏但需注意）")
+    print(f"  历史含「当前目标物品自身」的样本数 = {bad_self}（应为 0）")
+    print(f"  dev 样本历史含 test 项的样本数 = {dev_hist_has_test}（应为 0，否则选模受 test 影响）")
+    print(f"  test 样本历史含 dev 项的样本数 = {test_hist_has_dev}（dev 早于 test，允许 >0）")
 
     # ---- 第 3 项：负样本审计 ----
     print("\n[负样本审计（dev / test）]")
@@ -113,16 +152,24 @@ def audit(ds: str):
         out_of_range = int(((flat < 1) | (flat >= n_items)).sum())
         print(f"      越界/未见物品计数 = {out_of_range}（应为 0；n_items={n_items}）")
 
-    return chronological, bad_self
+    return dict(
+        chronological=chronological,
+        per_user_viol=per_user_viol,
+        future_time=future_time,
+        same_ts=same_ts,
+        bad_self=bad_self,
+        dev_hist_has_test=dev_hist_has_test,
+    )
 
 
 if __name__ == "__main__":
     results = {}
     for ds in DATASETS:
-        chronological, bad_self = audit(ds)
-        results[ds] = (chronological, bad_self)
+        results[ds] = audit(ds)
     print("\n" + "=" * 72)
     print("汇总")
     print("=" * 72)
-    for ds, (chrono, bad) in results.items():
-        print(f"  {ds}: 时序不重叠={chrono}, 历史含自身行数={bad}")
+    for ds, r in results.items():
+        print(f"  {ds}: 全局时序不重叠={r['chronological']}, 按用户时序违规={r['per_user_viol']}, "
+              f"未来时间泄漏={r['future_time']}, 同时间戳={r['same_ts']}, "
+              f"历史含自身={r['bad_self']}, dev历史含test={r['dev_hist_has_test']}")

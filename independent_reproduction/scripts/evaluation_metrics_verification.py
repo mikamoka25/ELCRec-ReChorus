@@ -41,13 +41,14 @@ def independent_hr_ndcg(predictions: np.ndarray, topk: list) -> dict:
     约定（与框架一致）：目标物品列在 predictions[:, 0]；名次取「保守口径」，
     即 rank = 分数严格大于目标的个数 + 分数等于目标的个数（含目标自身）。
     于是 rank=1 当且仅当目标分数严格高于所有其它候选。
-    - HR@k  = (1/N) Σ_u 1[rank_u <= k]
-    - NDCG@k = (1/N) Σ_u (1[rank_u<=k] / log2(rank_u + 1))
+    - HR@k  = (1/N) Σ_i 1[rank_i <= k]
+    - NDCG@k = (1/N) Σ_i (1[rank_i<=k] / log2(rank_i + 1))
       （单一相关物品，IDCG=1/log2(2)=1，故 NDCG=DCG）
+    其中 N 为**评测样本数**（dev/test 的每一行是一个样本；同一用户可对应多个样本）。
     """
     N = predictions.shape[0]
     out = {}
-    # 逐用户计算名次
+    # 逐评测样本计算名次
     ranks = np.empty(N, dtype=np.int64)
     for u in range(N):
         gt = predictions[u, 0]
@@ -62,21 +63,22 @@ def independent_hr_ndcg(predictions: np.ndarray, topk: list) -> dict:
 
 
 # ============================================================
-# 3. 另一套独立实现（基于 argsort，用于交叉验证名次口径）
+# 3. 另一套独立实现（基于排序 lexsort，用于交叉验证名次口径）
 # ============================================================
-def argsort_rank(predictions: np.ndarray) -> np.ndarray:
-    """用 argsort 独立求名次（同样采用保守口径：并列取最差名次）。"""
+def sort_rank(predictions: np.ndarray) -> np.ndarray:
+    """用排序独立求「最差并列名次」（不直接使用 >= 计数公式）。
+
+    做法：按 (分数降序, 原始列号降序) 排序，使目标（原始列 0）在同分项中排到
+    最后一位，于是目标在排序结果中的位置（1 起始）即为最差名次。
+    """
     N, C = predictions.shape
     ranks = np.empty(N, dtype=np.int64)
     for u in range(N):
         row = predictions[u]
-        gt = row[0]
-        order = np.argsort(-row, kind='stable')  # 降序，稳定排序
-        # 目标（原始列 0）在降序稳定排序中，同分项按原始列序排：目标列 0 靠前（最好名次）。
-        # 保守口径（最差名次）= 分数 >= gt 的个数。独立校验两种口径等价性：
-        best_rank = int(np.where(order == 0)[0][0]) + 1
-        worst_rank = int((row >= gt).sum())
-        ranks[u] = worst_rank
+        # np.lexsort 的最后一级键是主键：-row 使分数降序；次键 -arange 使同分时
+        # 列号大的在前 → 目标列 0 在同分项中位于最后。
+        order = np.lexsort((-np.arange(C), -row))
+        ranks[u] = int(np.where(order == 0)[0][0]) + 1
     return ranks
 
 
@@ -133,14 +135,14 @@ def compare(cases, topk=(5, 20)):
                 all_pass &= ok
                 if not ok:
                     print(f'  MISMATCH [{name}] {key}: framework={a:.10f} independent={b:.10f}')
-    # 第三套实现（argsort）与独立实现的名次一致性
+    # 第三套实现（排序 lexsort）与独立实现的名次一致性
     for name, pred in cases:
-        r_argsort = argsort_rank(pred)
+        r_sort = sort_rank(pred)
         r_indep = np.array([
             int((pred[u] > pred[u, 0]).sum() + (pred[u] == pred[u, 0]).sum())
             for u in range(pred.shape[0])
         ])
-        if not np.array_equal(r_argsort, r_indep):
+        if not np.array_equal(r_sort, r_indep):
             all_pass = False
             print(f'  RANK MISMATCH [{name}]')
     return all_pass

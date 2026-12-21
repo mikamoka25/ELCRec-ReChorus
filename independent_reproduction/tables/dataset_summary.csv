@@ -1,0 +1,3 @@
+﻿dataset,n_users,n_items,n_train,n_dev,n_test,n_total,train_ratio,dev_ratio,test_ratio,density_train,sparsity_train,user_seq_mean,user_seq_median,user_seq_std,user_seq_min,user_seq_max,total_interactions,item_mean,item_median,item_max,item_min,items_with_1_interaction,items_lt5,items_ge20,gini,top1pct_items_share,top5pct_items_share,top10pct_items_share,top20pct_items_share
+Grocery,14681,8687,121892,14681,14681,151254,0.805876,0.0970619,0.0970619,0.00095291,0.999047,8.3027,5,10.5814,3,202,121892,14.0315,7,706,1,80,1990,1100,0.575971,0.17874,0.400724,0.519624,0.645588
+MovieLens 1M,6032,3125,568761,2562,2874,574197,0.990533,0.00446188,0.00500525,0.030173,0.969827,94.2906,57,103.548,1,1397,568761,182.004,66,2846,4,0,4,2377,0.662802,0.109429,0.327857,0.491583,0.692479

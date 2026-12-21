@@ -1,0 +1,15 @@
+PASS | Grocery_and_Gourmet_Food\train.csv
+PASS | Grocery_and_Gourmet_Food\dev.csv
+PASS | Grocery_and_Gourmet_Food\test.csv
+PASS | MovieLens_1M\train.csv
+PASS | MovieLens_1M\dev.csv
+PASS | MovieLens_1M\test.csv
+PASS | MovieLens_1M\ml-1m.zip
+PASS | MovieLens_1M\ml-1m\ratings.dat
+FAIL | MovieLens_1M\preprocessing_manifest.json | size_match=False | hash_match=False
+PASS | MovieLens_1M\preprocess_topk.py
+PASS | MovieLens_1M\user2newid.json
+PASS | MovieLens_1M\item2newid.json
+============================================================
+Verified: 11/12
+Failed: 1
